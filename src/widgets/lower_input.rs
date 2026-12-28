@@ -1,0 +1,104 @@
+#[allow(unused)]
+
+use crossterm::{event::{self, Event, KeyCode, KeyEvent, KeyEventKind}, style::Stylize};
+use ratatui::{
+    Frame, buffer::Buffer, layout::Rect, style::{Color, Style, Styled}, text::{Line, Span, Text}, widgets::{Block, BorderType, Borders, Paragraph, Widget, Wrap},
+};
+
+
+#[derive(Debug, Default)]
+pub struct LowerInputModel {
+    text: String,
+    cursor: usize,
+}
+
+pub struct LowerInputViewModel <'a> {
+    model: &'a LowerInputModel,
+    is_focus: bool
+}
+
+pub enum LowerInputMessage {
+    Write(char),
+    Backspace,
+    CursorLeft,
+    CursorRight,
+}
+
+impl LowerInputModel {
+    pub fn new() -> Self {
+        Self { text: String::new(), cursor: 0 }
+    }
+
+    pub fn update(&mut self, message: LowerInputMessage) {
+        match message {
+            LowerInputMessage::Write(c) => {
+                let mut chars: Vec<char> = self.text.chars().collect();
+                chars.insert(self.cursor, c);
+                self.text = chars.into_iter().collect();
+                self.cursor += 1;
+            }
+            LowerInputMessage::Backspace => {
+                if self.cursor > 0 {
+                    let mut chars: Vec<char> = self.text.chars().collect();
+                    chars.remove(self.cursor - 1);
+                    self.text = chars.into_iter().collect();
+                    self.cursor -= 1;
+                }
+            }
+            LowerInputMessage::CursorLeft => {
+                if self.cursor > 0 {
+                    self.cursor -= 1;
+                }
+            }
+            LowerInputMessage::CursorRight => {
+                let max_pos = self.text.chars().count();
+                if self.cursor < max_pos {
+                    self.cursor += 1;
+                }
+            }
+        }
+    }
+
+    pub fn parse_key_event(&self, event: KeyEvent) -> Option<LowerInputMessage> {
+        let code = event.code;
+        if let KeyCode::Backspace = code {
+            return Some(LowerInputMessage::Backspace)
+        }
+        if let KeyCode::Right = code {
+            return Some(LowerInputMessage::CursorRight)
+        }
+        if let KeyCode::Left = code {
+            return Some(LowerInputMessage::CursorLeft)
+        }
+        if let KeyCode::Char(ch) = code {
+            return Some(LowerInputMessage::Write(ch))
+        }
+
+        return None
+    }
+
+}
+
+impl <'a> LowerInputViewModel <'a> {
+    pub fn new(lower_input_model: &'a LowerInputModel, is_focus: bool) -> Self {
+        Self { model: lower_input_model, is_focus: is_focus }
+    }
+}
+
+impl <'a> Widget for &LowerInputViewModel<'a> {
+    fn render(self, area: Rect, buf: &mut Buffer)
+    where Self: Sized {
+        let input = Paragraph::new(self.model.text.as_str())
+            .style(
+                match self.is_focus {
+                    false => Style::default(),
+                    true => Style::default().fg(Color::Cyan)
+                }
+            ).block(
+                Block::default().borders(Borders::ALL).border_type(BorderType::Rounded)
+            );
+
+        input.render(area, buf);
+    }
+}
+
