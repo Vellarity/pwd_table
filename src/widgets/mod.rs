@@ -1,4 +1,3 @@
-pub mod info;
 pub mod item_card;
-pub mod cards;
+pub mod table;
 pub mod lower_input;

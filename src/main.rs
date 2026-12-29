@@ -1,17 +1,22 @@
 pub mod widgets;
+pub mod component;
+pub mod processable;
 
 use std::{collections::HashMap, default, fmt::Debug, io, time::Duration};
 
-use crossterm::event::{self, Event, KeyCode::{self, Modifier}, KeyEvent, KeyEventKind, KeyModifiers};
+use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{
-    DefaultTerminal, Frame, buffer::Buffer, layout::{Constraint, Layout, Rect}, style::{Style, Stylize}, symbols::border, text::{Line, Span, Text}, widgets::{Block, BorderType, Borders, Paragraph, Widget, Wrap},
+    DefaultTerminal, Frame, layout::{Constraint, Layout, Rect}, style::{Style}, text::{Line, Span, Text}, widgets::{Block, BorderType, Borders, Paragraph, Widget, Wrap},
 };
 
 use widgets::{
-    cards::{CardsModel, CardsViewModel},
+    table::{TableModel, TableViewModel},
     item_card::ItemCard,
     lower_input::{LowerInputMessage, LowerInputModel, LowerInputViewModel}
 };
+
+use crate::component::Component;
+use crate::processable::Processable;
 
 
 #[derive(Default, Debug, PartialEq)]
@@ -25,7 +30,7 @@ pub enum AppFocus {
 pub struct AppModel {
     exit: bool,
     focus: AppFocus,
-    cards: CardsModel,
+    cards: TableModel,
     lower_input: LowerInputModel,
 }
 
@@ -78,7 +83,6 @@ impl AppModel {
     }
 
     pub fn run(&mut self, terminal: &mut DefaultTerminal) -> io::Result<()> {
-
         let items: Vec<ItemCard> = vec![
             ItemCard::new(0, "A", "A"),
             ItemCard::new(1, "B", "B"),
@@ -88,8 +92,12 @@ impl AppModel {
         self.cards.cards = items; 
 
         while !self.exit {
-            self.view(terminal)?;
-            // terminal.draw(|frame| self.draw(frame))?;
+            let mut app = &mut *self;
+
+            terminal.draw(|frame|
+                app.view(frame, frame.area())
+            )?;
+        
             self.handle_events()?;
         }
         
@@ -112,12 +120,12 @@ impl AppModel {
         }
     }
 
-    fn view(&mut self, t: &mut DefaultTerminal) -> io::Result<()> {
-        t.draw(|frame| 
-            frame.render_widget(self, frame.area())
-        )?;
-        Ok(())
-    }
+    // fn show(&mut self, t: &mut DefaultTerminal) -> io::Result<()> {
+    //     t.draw(|frame| 
+    //         frame.render_widget(self, frame.area())
+    //     )?;
+    //     Ok(())
+    // }
 
     fn handle_events(&mut self) -> io::Result<()> {
         let timeout = Duration::from_secs_f64(1.0 / 60.0);
@@ -161,8 +169,8 @@ impl AppModel {
     }
 }
 
-impl Widget for &mut AppModel {
-    fn render(self, area: Rect, buf: &mut Buffer) {
+impl Component for &mut AppModel {
+    fn view(&mut self, frame: &mut Frame<'_>, area: Rect) {
         let constraints = vec![
             Constraint::Length(3),
             Constraint::Min(6),
@@ -175,11 +183,11 @@ impl Widget for &mut AppModel {
         ] = area.layout(&Layout::vertical(constraints));
         
         let info = self.construct_info();
-        let mut cards = CardsViewModel::new(&mut self.cards, self.focus == AppFocus::Cards);
-        let input_view = LowerInputViewModel::new(&self.lower_input, self.focus == AppFocus::Input);
+        let mut table_view = TableViewModel::new(&mut self.cards, self.focus == AppFocus::Cards);
+        let mut input_view = LowerInputViewModel::new(&self.lower_input, self.focus == AppFocus::Input);
         
-        info.render(info_rect, buf);
-        cards.render(window_rect, buf);
-        input_view.render(input_field_rect, buf);
+        info.render(info_rect, frame.buffer_mut());
+        table_view.view(frame, window_rect);
+        input_view.view(frame, input_field_rect);
     }
 }
