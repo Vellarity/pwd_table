@@ -9,12 +9,22 @@ use crate::processable::Processable;
 #[derive(Debug, Default)]
 pub struct TableModel {
     pub cards: Vec<ItemCard>,
-    pub card_focus: Option<usize>
+    pub card_focus: Option<usize>,
+    pub status: DataStatus 
 }
 
 pub struct TableViewModel <'a> {
     model: &'a mut TableModel,
     is_focus: bool
+}
+
+#[derive(Debug, Default)]
+pub enum DataStatus {
+    #[default]
+    NotLoaded,
+    Pending,
+    Loaded,
+    Error
 }
 
 pub enum TableMessage {
@@ -29,7 +39,8 @@ impl TableModel {
     pub fn new(cards: Vec<ItemCard>) -> Self {
         Self {
             cards,
-            card_focus: None
+            card_focus: None,
+            ..Default::default()
         }
     }
 }
@@ -102,7 +113,6 @@ impl <'a> TableViewModel <'a> {
     }
 }
 
-
 impl Component for TableViewModel<'_> {
     fn view(&mut self, frame: &mut Frame<'_>, area: Rect) {
         let buf = frame.buffer_mut();
@@ -144,10 +154,3 @@ impl Component for TableViewModel<'_> {
         }
     }
 }
-
-// impl <'a> Widget for &mut TableViewModel<'a> {
-//     fn render(self, area: Rect, buf: &mut Buffer)
-//     where Self: Sized {
-
-//     }
-// }

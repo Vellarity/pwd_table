@@ -114,21 +114,3 @@ impl Component for LowerInputViewModel <'_> {
         // input.render(area, buf);
     }
 }
-
-// impl <'a> Widget for &LowerInputViewModel<'a> {
-//     fn render(self, area: Rect, buf: &mut Buffer)
-//     where Self: Sized {
-//         let input = Paragraph::new(self.model.text.as_str())
-//             .style(
-//                 match self.is_focus {
-//                     false => Style::default(),
-//                     true => Style::default().fg(Color::Cyan)
-//                 }
-//             ).block(
-//                 Block::default().borders(Borders::ALL).border_type(BorderType::Rounded)
-//             );
-
-//         input.render(area, buf);
-//     }
-// }
-
